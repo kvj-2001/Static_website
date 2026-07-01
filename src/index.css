@@ -1177,6 +1177,27 @@ select {
   width: min(460px, 100%);
 }
 
+.password-input-wrap {
+  position: relative;
+}
+
+.password-input-wrap .input {
+  padding-right: 4rem;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 0.7rem;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 0;
+  background: transparent;
+  color: #0b667d;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0.25rem;
+}
+
 .hero-banner {
   border-radius: 22px;
   overflow: hidden;
