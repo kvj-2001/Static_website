@@ -1,0 +1,87 @@
+export const seedState = {
+  categories: [
+    { id: 'cat-1', name: 'Fresh Picks', enabled: true },
+    { id: 'cat-2', name: 'Daily Essentials', enabled: true },
+    { id: 'cat-3', name: 'Ready To Cook', enabled: true },
+  ],
+  products: [
+    {
+      id: 'prod-1',
+      name: 'Farm Fresh Tomatoes',
+      categoryId: 'cat-1',
+      categoryName: 'Fresh Picks',
+      description: 'Bright, juicy tomatoes sourced for same-day dispatch.',
+      price: 32,
+      mrp: 40,
+      unit: '500 g',
+      imageUrl: 'https://images.unsplash.com/photo-1546470427-e5ac89cd0b06?auto=format&fit=crop&w=900&q=80',
+      active: true,
+      featured: true,
+      searchTags: 'vegetables tomato fresh',
+    },
+    {
+      id: 'prod-2',
+      name: 'Signature Spice Box',
+      categoryId: 'cat-2',
+      categoryName: 'Daily Essentials',
+      description: 'Core kitchen spices in a compact starter pack.',
+      price: 189,
+      mrp: 220,
+      unit: '1 box',
+      imageUrl: 'https://images.unsplash.com/photo-1509358273864-bdce2c0ed44d?auto=format&fit=crop&w=900&q=80',
+      active: true,
+      featured: true,
+      searchTags: 'masala spice grocery',
+    },
+    {
+      id: 'prod-3',
+      name: 'Family Dosa Batter',
+      categoryId: 'cat-3',
+      categoryName: 'Ready To Cook',
+      description: 'Fermented batter ready for breakfast service at home.',
+      price: 75,
+      mrp: 85,
+      unit: '1 kg',
+      imageUrl: 'https://images.unsplash.com/photo-1601050690117-94f5f6fa8bd0?auto=format&fit=crop&w=900&q=80',
+      active: true,
+      featured: false,
+      searchTags: 'batter dosa breakfast ready',
+    },
+  ],
+  about: {
+    title: 'Built For Easy Discovery',
+    subtitle: 'A lightweight storefront where customers browse and search while admins control the catalog and story.',
+    heroNote: 'This version intentionally removes cart, checkout, and order workflows.',
+    sections: [
+      {
+        id: 'about-1',
+        title: 'What Customers Can Do',
+        body: 'Customers can visit the website, explore products, search by keyword, filter by category, and read your brand story on the About page.',
+      },
+      {
+        id: 'about-2',
+        title: 'What Admins Can Do',
+        body: 'Admins can log in, manage categories, add or edit products, upload product image URLs, and update the About page content without touching code.',
+      },
+    ],
+    faqs: [
+      {
+        id: 'faq-1',
+        question: 'Can users order from this version?',
+        answer: 'No. This build is browse-only. Cart, billing, and delivery flows are intentionally removed.',
+      },
+      {
+        id: 'faq-2',
+        question: 'Where does admin update content?',
+        answer: 'Inside the Admin dashboard under Products, Categories, and About CMS.',
+      },
+    ],
+    testimonials: [
+      { id: 'test-1', name: 'Store Owner', quote: 'This version is focused, fast, and easy to manage for catalog-only launches.' },
+    ],
+    badges: [
+      { id: 'badge-1', label: 'Search First', description: 'Optimized for discovery, not checkout.' },
+      { id: 'badge-2', label: 'Admin Managed', description: 'Products and About content handled from one dashboard.' },
+    ],
+  },
+}
