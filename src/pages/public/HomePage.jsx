@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useAppData } from '../../lib/AppDataContext'
 import { createProductImageFallback } from '../../lib/productImages'
+import { getDescriptionPreview } from '../../lib/productDescription'
 
 const HomePage = () => {
   const { products, about } = useAppData()
@@ -42,14 +43,19 @@ const HomePage = () => {
                 }}
               />
               <div className="product-body stack">
-                <div className="pill">{product.categoryName}</div>
+                <div className="chip-row">
+                  {(product.categoryNames?.length ? product.categoryNames : [product.categoryName]).map((categoryName) => (
+                    <span key={categoryName} className="pill">{categoryName}</span>
+                  ))}
+                </div>
                 <h3 style={{ margin: 0 }}>{product.name}</h3>
-                <p className="muted" style={{ margin: 0 }}>{product.description}</p>
+                <p className="muted" style={{ margin: 0 }}>{getDescriptionPreview(product.description, 90)}</p>
                 <div className="price-row">
                   <span className="price-main">Rs. {product.price}</span>
                   <span className="price-muted">Rs. {product.mrp}</span>
                   <span className="pill">{product.unit}</span>
                 </div>
+                <span className="muted" style={{ fontSize: '0.9rem', fontWeight: 600 }}>Open for more info</span>
               </div>
             </article>
           ))}

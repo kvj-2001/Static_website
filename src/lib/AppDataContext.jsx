@@ -2,14 +2,52 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { supabase } from './supabaseClient'
 import { defaultAbout } from './defaultAbout'
 import { normalizeProductImageUrl } from './productImages'
+import { sanitizeRichTextHtml } from './productDescription'
 
 const AppDataContext = createContext(null)
 
-const withCategoryName = (product, categories) => {
-  const category = categories.find((item) => item.id === product.categoryId)
+const normalizeCategoryIds = (product) => {
+  const categoryIds = []
+
+  if (Array.isArray(product?.categoryIds)) {
+    categoryIds.push(...product.categoryIds)
+  }
+
+  if (Array.isArray(product?.category_ids)) {
+    categoryIds.push(...product.category_ids)
+  }
+
+  if (product?.categoryId) {
+    categoryIds.push(product.categoryId)
+  }
+
+  if (product?.category_id) {
+    categoryIds.push(product.category_id)
+  }
+
+  return [...new Set(categoryIds.filter(Boolean))]
+}
+
+const withCategoryNames = (product, categories) => {
+  const categoryIds = normalizeCategoryIds(product)
+  const categoryNames = categoryIds
+    .map((categoryId) => categories.find((item) => item.id === categoryId)?.name)
+    .filter(Boolean)
+
+  const fallbackNames = Array.isArray(product.categoryNames)
+    ? product.categoryNames.filter(Boolean)
+    : product.categoryName
+      ? [product.categoryName]
+      : []
+
+  const resolvedCategoryNames = categoryNames.length > 0 ? categoryNames : fallbackNames
+
   return {
     ...product,
-    categoryName: category?.name || product.categoryName || 'Unassigned',
+    categoryId: categoryIds[0] || product.categoryId || product.category_id || null,
+    categoryIds,
+    categoryNames: resolvedCategoryNames,
+    categoryName: resolvedCategoryNames.join(', ') || 'Unassigned',
   }
 }
 
@@ -57,10 +95,11 @@ export const AppDataProvider = ({ children }) => {
       }
 
       const categories = categoriesData || []
-      const products = (productsData || []).map((product) => withCategoryName({
+      const products = (productsData || []).map((product) => withCategoryNames({
         id: product.id,
         name: product.name,
         categoryId: product.category_id,
+        categoryIds: Array.isArray(product.category_ids) ? product.category_ids : [],
         description: product.description || '',
         price: Number(product.price || 0),
         mrp: Number(product.mrp || 0),
@@ -165,10 +204,14 @@ export const AppDataProvider = ({ children }) => {
   }
 
   const saveProduct = async (payload) => {
+    const existingCategoryIds = new Set(state.categories.map((category) => category.id))
+    const categoryIds = [...new Set((payload.categoryIds || []).filter((categoryId) => existingCategoryIds.has(categoryId)))]
+    const primaryCategoryId = categoryIds[0] || (existingCategoryIds.has(payload.categoryId) ? payload.categoryId : null)
+
     const row = {
       name: payload.name,
-      category_id: payload.categoryId || null,
-      description: payload.description,
+      category_id: primaryCategoryId,
+      category_ids: categoryIds,
       price: payload.price,
       mrp: payload.mrp,
       unit: payload.unit,
@@ -176,6 +219,7 @@ export const AppDataProvider = ({ children }) => {
       active: payload.active,
       featured: payload.featured,
       search_tags: payload.searchTags,
+      description: sanitizeRichTextHtml(payload.description),
     }
 
     let error

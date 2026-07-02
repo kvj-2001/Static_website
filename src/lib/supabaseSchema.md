@@ -13,6 +13,7 @@ Tables expected by the frontend:
 - id uuid primary key default gen_random_uuid()
 - name text not null
 - category_id uuid references categories(id) on delete set null
+- category_ids uuid[] not null default '{}'::uuid[]
 - description text
 - price numeric not null default 0
 - mrp numeric not null default 0
@@ -47,6 +48,10 @@ Public users:
 - select from categories where enabled = true
 - select from products where active = true
 - select from about_page
+
+Product category handling:
+- `category_id` is the primary/first category for legacy compatibility.
+- `category_ids` stores one or more category ids for multi-category products and filtering.
 
 Authenticated admin users:
 - full read/write on categories, products, about_page

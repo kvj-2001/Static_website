@@ -1,14 +1,16 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { useAppData } from '../../lib/AppDataContext'
 import { uploadProductImage } from '../../lib/imageUpload'
 import { createProductImageFallback, normalizeProductImageUrl } from '../../lib/productImages'
 import { FiPlus, FiEdit2, FiTrash2, FiX } from 'react-icons/fi'
+import { sanitizeRichTextHtml } from '../../lib/productDescription'
 
 const emptyProduct = {
   id: '',
   name: '',
   categoryId: '',
+  categoryIds: [],
   description: '',
   price: '',
   mrp: '',
@@ -51,7 +53,7 @@ const AdminDashboardPage = () => {
   } = useAppData()
 
   const [categoryForm, setCategoryForm] = useState(emptyCategory)
-  const [productForm, setProductForm] = useState({ ...emptyProduct, categoryId: categories[0]?.id || '' })
+  const [productForm, setProductForm] = useState({ ...emptyProduct })
   const [aboutDraft, setAboutDraft] = useState(about)
   const [productQuery, setProductQuery] = useState('')
   const [errorMessage, setErrorMessage] = useState('')
@@ -62,16 +64,11 @@ const AdminDashboardPage = () => {
   const [draggedSectionId, setDraggedSectionId] = useState(null)
   const [showCategoryModal, setShowCategoryModal] = useState(false)
   const [showProductModal, setShowProductModal] = useState(false)
+  const descriptionRef = useRef(null)
 
   useEffect(() => {
     setAboutDraft(about)
   }, [about])
-
-  useEffect(() => {
-    if (!productForm.id && categories.length > 0 && !productForm.categoryId) {
-      setProductForm((current) => ({ ...current, categoryId: categories[0].id }))
-    }
-  }, [categories, productForm.categoryId, productForm.id])
 
   const runAdminAction = async (label, action, successText) => {
     setErrorMessage('')
@@ -94,8 +91,65 @@ const AdminDashboardPage = () => {
     if (!needle) {
       return products
     }
-    return products.filter((product) => [product.name, product.categoryName, product.searchTags].filter(Boolean).join(' ').toLowerCase().includes(needle))
+    return products.filter((product) => [product.name, product.categoryName, Array.isArray(product.categoryNames) ? product.categoryNames.join(' ') : '', product.searchTags].filter(Boolean).join(' ').toLowerCase().includes(needle))
   }, [products, productQuery])
+
+  const toggleProductCategory = (categoryId) => {
+    setProductForm((current) => {
+      const categoryIds = current.categoryIds || []
+      const nextCategoryIds = categoryIds.includes(categoryId)
+        ? categoryIds.filter((item) => item !== categoryId)
+        : [...categoryIds, categoryId]
+
+      return {
+        ...current,
+        categoryIds: nextCategoryIds,
+        categoryId: nextCategoryIds[0] || '',
+      }
+    })
+  }
+
+  const selectedProductCategoryNames = categories
+    .filter((category) => productForm.categoryIds?.includes(category.id))
+    .map((category) => category.name)
+
+  const syncDescriptionEditor = () => {
+    const editor = descriptionRef.current
+    if (!editor) {
+      return
+    }
+
+    const nextHtml = sanitizeRichTextHtml(productForm.description || '')
+    if (editor.innerHTML !== nextHtml) {
+      editor.innerHTML = nextHtml
+    }
+  }
+
+  useEffect(() => {
+    if (showProductModal) {
+      syncDescriptionEditor()
+    }
+  }, [showProductModal, productForm.id])
+
+  const updateDescriptionFromEditor = () => {
+    const editor = descriptionRef.current
+    if (!editor) {
+      return
+    }
+
+    setProductForm((current) => ({ ...current, description: editor.innerHTML }))
+  }
+
+  const execDescriptionCommand = (command, value = null) => {
+    const editor = descriptionRef.current
+    if (!editor) {
+      return
+    }
+
+    editor.focus()
+    document.execCommand(command, false, value)
+    updateDescriptionFromEditor()
+  }
 
   const updateAboutSection = (index, patch) => {
     setAboutDraft((current) => {
@@ -176,6 +230,7 @@ const AdminDashboardPage = () => {
       'product',
       () => saveProduct({
         ...productForm,
+        categoryIds: productForm.categoryIds?.length ? productForm.categoryIds : (productForm.categoryId ? [productForm.categoryId] : []),
         price: Number(productForm.price || 0),
         mrp: Number(productForm.mrp || 0),
         name: productForm.name.trim(),
@@ -186,7 +241,7 @@ const AdminDashboardPage = () => {
       }),
       productForm.id ? 'Product updated.' : 'Product added.'
     )
-    setProductForm({ ...emptyProduct, categoryId: categories[0]?.id || '' })
+    setProductForm({ ...emptyProduct })
     setShowProductModal(false)
   }
 
@@ -221,7 +276,16 @@ const AdminDashboardPage = () => {
   }
 
   const handleEditProduct = (product) => {
-    setProductForm({ ...product })
+    setProductForm({
+      ...emptyProduct,
+      ...product,
+      categoryIds: Array.isArray(product.categoryIds) && product.categoryIds.length > 0
+        ? product.categoryIds
+        : product.categoryId
+          ? [product.categoryId]
+          : [],
+      categoryId: product.categoryId || product.categoryIds?.[0] || '',
+    })
     setShowProductModal(true)
   }
 
@@ -331,7 +395,7 @@ const AdminDashboardPage = () => {
     <div className="admin-section">
       <div className="section-header">
         <h2>Products</h2>
-        <button className="btn btn-primary" onClick={() => { setProductForm({ ...emptyProduct, categoryId: categories[0]?.id || '' }); setShowProductModal(true) }}>
+        <button className="btn btn-primary" onClick={() => { setProductForm({ ...emptyProduct }); setShowProductModal(true) }}>
           <FiPlus size={18} /> Add Product
         </button>
       </div>
@@ -366,7 +430,11 @@ const AdminDashboardPage = () => {
               />
               <div className="card-body">
                 <h3 style={{ marginTop: 0 }}>{product.name}</h3>
-                <p className="muted" style={{ fontSize: '0.9rem', marginBottom: '0.5rem' }}>{product.categoryName}</p>
+                <div className="chip-row" style={{ marginBottom: '0.5rem' }}>
+                  {(product.categoryNames?.length ? product.categoryNames : [product.categoryName]).map((categoryName) => (
+                    <span key={categoryName} className="pill">{categoryName}</span>
+                  ))}
+                </div>
                 <div className="price-section">
                   <span className="price">Rs. {product.price}</span>
                   <span className="mrp">Rs. {product.mrp}</span>
@@ -715,13 +783,28 @@ const AdminDashboardPage = () => {
                   <input className="input" value={productForm.name} onChange={(event) => setProductForm((current) => ({ ...current, name: event.target.value }))} required />
                 </div>
                 <div>
-                  <label className="label">Category</label>
-                  <select className="select" value={productForm.categoryId} onChange={(event) => setProductForm((current) => ({ ...current, categoryId: event.target.value }))}>
-                    <option value="">Select category</option>
-                    {categories.map((category) => (
-                      <option key={category.id} value={category.id}>{category.name}</option>
-                    ))}
-                  </select>
+                  <label className="label">Categories</label>
+                  <p className="muted" style={{ marginTop: 0, marginBottom: '0.5rem', fontSize: '0.85rem' }}>Choose one or more categories for this product.</p>
+                  <details className="multi-select-dropdown">
+                    <summary className="multi-select-summary">
+                      <span>{selectedProductCategoryNames.length > 0 ? `${selectedProductCategoryNames.length} selected` : 'Select categories'}</span>
+                      <span className="muted" style={{ fontSize: '0.85rem' }}>
+                        {selectedProductCategoryNames.length > 0 ? selectedProductCategoryNames.join(', ') : 'Choose one or more'}
+                      </span>
+                    </summary>
+                    <div className="multi-select-panel admin-category-grid">
+                      {categories.map((category) => (
+                        <label key={category.id} className={`filter-chip ${productForm.categoryIds?.includes(category.id) ? 'selected' : ''}`}>
+                          <input
+                            type="checkbox"
+                            checked={productForm.categoryIds?.includes(category.id)}
+                            onChange={() => toggleProductCategory(category.id)}
+                          />
+                          <span>{category.name}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </details>
                 </div>
               </div>
 
@@ -742,7 +825,37 @@ const AdminDashboardPage = () => {
 
               <div>
                 <label className="label">Description</label>
-                <textarea className="textarea" value={productForm.description} onChange={(event) => setProductForm((current) => ({ ...current, description: event.target.value }))} />
+                <div className="rich-text-toolbar">
+                  <button type="button" className="rich-text-button" onClick={() => execDescriptionCommand('bold')} aria-label="Bold">
+                    <strong>B</strong>
+                  </button>
+                  <button type="button" className="rich-text-button" onClick={() => execDescriptionCommand('italic')} aria-label="Italic">
+                    <em>I</em>
+                  </button>
+                  <button type="button" className="rich-text-button" onClick={() => execDescriptionCommand('insertUnorderedList')} aria-label="Bullet list">
+                    • List
+                  </button>
+                  <button type="button" className="rich-text-button" onClick={() => execDescriptionCommand('insertOrderedList')} aria-label="Numbered list">
+                    1. List
+                  </button>
+                  <button type="button" className="rich-text-button" onClick={() => execDescriptionCommand('insertParagraph')} aria-label="New line">
+                    ↵ New line
+                  </button>
+                </div>
+                <div
+                  ref={descriptionRef}
+                  className="rich-text-editor"
+                  contentEditable
+                  suppressContentEditableWarning
+                  role="textbox"
+                  aria-multiline="true"
+                  data-placeholder="Write the product description here..."
+                  onInput={updateDescriptionFromEditor}
+                  onBlur={updateDescriptionFromEditor}
+                />
+                <p className="muted" style={{ fontSize: '0.85rem', marginTop: '0.5rem' }}>
+                  Type directly like a text editor. Enter creates new lines, and you can format text with the toolbar above.
+                </p>
               </div>
 
               <div>

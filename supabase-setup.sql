@@ -10,6 +10,7 @@ create table if not exists public.categories (
 create table if not exists public.products (
   id uuid primary key default gen_random_uuid(),
   category_id uuid references public.categories(id) on delete set null,
+  category_ids uuid[] not null default '{}'::uuid[],
   name text not null,
   description text not null default '',
   price numeric(10, 2) not null default 0,
@@ -21,6 +22,15 @@ create table if not exists public.products (
   search_tags text not null default '',
   created_at timestamptz not null default timezone('utc', now())
 );
+
+alter table public.products
+  add column if not exists category_ids uuid[] not null default '{}'::uuid[];
+
+update public.products
+set category_ids = case
+  when coalesce(array_length(category_ids, 1), 0) = 0 and category_id is not null then array[category_id]
+  else category_ids
+end;
 
 create table if not exists public.about_page (
   id uuid primary key default gen_random_uuid(),
@@ -101,9 +111,10 @@ select 'Books', true
 where not exists (select 1 from public.categories where name = 'Books');
 
 -- Insert test products with placeholder images (only if none exist)
-insert into public.products (category_id, name, description, price, mrp, unit, image_url, active, featured, search_tags)
+insert into public.products (category_id, category_ids, name, description, price, mrp, unit, image_url, active, featured, search_tags)
 select 
   (select id from public.categories where name = 'Electronics' limit 1),
+  array[(select id from public.categories where name = 'Electronics' limit 1), (select id from public.categories where name = 'Home & Kitchen' limit 1)],
   'Wireless Headphones',
   'Premium quality wireless headphones with noise cancellation and 30-hour battery life.',
   2999,
@@ -117,6 +128,7 @@ where not exists (select 1 from public.products where name = 'Wireless Headphone
 union all
 select
   (select id from public.categories where name = 'Home & Kitchen' limit 1),
+  array[(select id from public.categories where name = 'Home & Kitchen' limit 1)],
   'Stainless Steel Water Bottle',
   'Durable, eco-friendly water bottle keeps drinks cold for 24 hours or hot for 12 hours.',
   599,
@@ -130,6 +142,7 @@ where not exists (select 1 from public.products where name = 'Stainless Steel Wa
 union all
 select
   (select id from public.categories where name = 'Books' limit 1),
+  array[(select id from public.categories where name = 'Books' limit 1)],
   'The Midnight Library',
   'A speculative fiction novel about infinite possibilities and second chances. Perfect for readers who love thought-provoking stories.',
   349,
@@ -143,6 +156,7 @@ where not exists (select 1 from public.products where name = 'The Midnight Libra
 union all
 select
   (select id from public.categories where name = 'Electronics' limit 1),
+  array[(select id from public.categories where name = 'Electronics' limit 1), (select id from public.categories where name = 'Home & Kitchen' limit 1)],
   'USB-C Fast Charger',
   '65W USB-C charger compatible with laptops, phones, and tablets. Compact design for travel.',
   1299,

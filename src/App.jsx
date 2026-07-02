@@ -3,6 +3,7 @@ import SiteLayout from './components/layout/SiteLayout'
 import AdminLayout from './components/admin/AdminLayout'
 import HomePage from './pages/public/HomePage'
 import ProductsPage from './pages/public/ProductsPage'
+import ProductDetailPage from './pages/public/ProductDetailPage'
 import AboutPage from './pages/public/AboutPage'
 import AdminLoginPage from './pages/admin/AdminLoginPage'
 import AdminDashboardPage from './pages/admin/AdminDashboardPage'
@@ -28,6 +29,7 @@ const App = () => {
       <Route element={<SiteLayout />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/products" element={<ProductsPage />} />
+        <Route path="/products/:productId" element={<ProductDetailPage />} />
         <Route path="/about" element={<AboutPage />} />
       </Route>
 
